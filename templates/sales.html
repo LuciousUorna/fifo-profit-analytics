@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Продажи{% endblock %}
+
+{% block content %}
+<h1>Продажи за период {{ date_from }} — {{ date_to }}</h1>
+
+{% if product_id or marketplace_id %}
+  <p class="note">Применён фильтр детализации.
+    <a href="{{ url_for('sales', **period_args(date_from, date_to)) }}">показать все продажи периода</a></p>
+{% endif %}
+
+<table>
+  <thead>
+  <tr>
+    <th>Дата</th><th>Товар</th><th>Площадка</th><th>Кол-во</th><th>Цена</th>
+    <th>Выручка</th><th>Себестоимость</th><th>Расходы</th><th>Прибыль</th><th>Маржа</th><th>Расчёт</th>
+  </tr>
+  </thead>
+  <tbody>
+  {% for row in sales %}
+    <tr>
+      <td>{{ row.date }}</td>
+      <td>{{ row.product_name }}</td>
+      <td>{{ row.marketplace_name }}</td>
+      <td>{{ row.qty }}</td>
+      <td>{{ row.unit_price_kop | rub }}</td>
+      <td>{{ row.revenue_kop | rub }}</td>
+      <td>{{ row.cogs_kop | rub }}</td>
+      <td>{{ row.expenses_kop | rub }}</td>
+      <td class="{{ 'positive' if row.profit_kop >= 0 else 'negative' }}">{{ row.profit_kop | rub }}</td>
+      <td>{{ row.margin_pct | pct }}</td>
+      <td><a href="{{ url_for('sale_detail', sale_id=row.id, **period_args(date_from, date_to)) }}">детализация</a></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="11" class="muted">За выбранный период продаж нет.</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <td>Итого</td><td></td><td></td><td>{{ sales | sum(attribute='qty') }}</td><td></td>
+      <td>{{ sum_revenue | rub }}</td><td>{{ sum_cogs | rub }}</td>
+      <td>{{ sum_expenses | rub }}</td><td>{{ sum_profit | rub }}</td><td></td><td></td>
+    </tr>
+  </tfoot>
+</table>
+
+<h2>Добавить продажу</h2>
+<div class="card">
+  <form class="record" method="post" action="{{ url_for('add_sale', **period_args(date_from, date_to)) }}">
+    <label>Дата
+      <input type="date" name="date" value="{{ today }}" required>
+    </label>
+    <label>Товар
+      <select name="product_id" required>
+        {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Площадка
+      <select name="marketplace_id" required>
+        {% for m in marketplaces %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Количество
+      <input type="number" name="qty" min="1" step="1" value="1" required>
+    </label>
+    <label>Цена за единицу, ₽
+      <input type="number" name="unit_price" min="0" step="0.01" value="1500" required>
+    </label>
+    <label>Комиссия, ₽
+      <input type="number" name="commission" min="0" step="0.01" value="0">
+    </label>
+    <label>Логистика, ₽
+      <input type="number" name="logistics" min="0" step="0.01" value="0">
+    </label>
+    <label>Реклама, ₽
+      <input type="number" name="ads" min="0" step="0.01" value="0">
+    </label>
+    <button type="submit">Добавить</button>
+  </form>
+  <p class="note">Расходы относятся к этой продаже. Если остатка на дату продажи не хватает,
+    операция отклоняется — отрицательных остатков в учёте не возникает.</p>
+</div>
+{% endblock %}

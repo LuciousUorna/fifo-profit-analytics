@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Дашборд — управленческая аналитика{% endblock %}
+
+{% block content %}
+<h1>Итоги за период {{ date_from }} — {{ date_to }}</h1>
+
+<div class="kpis">
+  <a class="kpi primary" href="{{ url_for('sales', **period_args(date_from, date_to)) }}">
+    <div class="label">Прибыль</div>
+    <div class="value {{ 'positive' if totals.profit_kop >= 0 else 'negative' }}">{{ totals.profit_kop | rub }}</div>
+    <div class="hint">выручка − себестоимость − расходы</div>
+  </a>
+  <a class="kpi" href="{{ url_for('sales', **period_args(date_from, date_to)) }}">
+    <div class="label">Маржинальность</div>
+    <div class="value">{{ totals.margin_pct | pct }}</div>
+    <div class="hint">прибыль / выручка</div>
+  </a>
+  <a class="kpi" href="{{ url_for('sales', **period_args(date_from, date_to)) }}">
+    <div class="label">Выручка</div>
+    <div class="value">{{ totals.revenue_kop | rub }}</div>
+    <div class="hint">продано {{ totals.qty }} шт.</div>
+  </a>
+  <a class="kpi" href="{{ url_for('sales', **period_args(date_from, date_to)) }}">
+    <div class="label">Себестоимость (FIFO)</div>
+    <div class="value">{{ totals.cogs_kop | rub }}</div>
+    <div class="hint">списание партий по продажам</div>
+  </a>
+  <a class="kpi" href="{{ url_for('sales', **period_args(date_from, date_to)) }}">
+    <div class="label">Расходы площадок</div>
+    <div class="value">{{ totals.expenses_kop | rub }}</div>
+    <div class="hint">комиссия {{ totals.commission_kop | rub }} · логистика {{ totals.logistics_kop | rub }} · реклама {{ totals.ads_kop | rub }}</div>
+  </a>
+  <a class="kpi" href="#stock">
+    <div class="label">Деньги в остатках</div>
+    <div class="value">{{ stock_value_kop | rub }}</div>
+    <div class="hint">{{ stock_qty }} шт. по цене закупки на {{ date_to }}</div>
+  </a>
+</div>
+
+<h2>Прибыльность товаров</h2>
+<table>
+  <thead>
+  <tr>
+    <th>Товар</th><th>Продано, шт.</th><th>Выручка</th><th>Себестоимость</th>
+    <th>Расходы</th><th>Прибыль</th><th>Маржа</th><th>Операции</th>
+  </tr>
+  </thead>
+  <tbody>
+  {% for row in by_product %}
+    <tr>
+      <td>{{ row.name }}</td>
+      <td>{{ row.qty }}</td>
+      <td>{{ row.revenue_kop | rub }}</td>
+      <td>{{ row.cogs_kop | rub }}</td>
+      <td>{{ row.expenses_kop | rub }}</td>
+      <td class="{{ 'positive' if row.profit_kop >= 0 else 'negative' }}">{{ row.profit_kop | rub }}</td>
+      <td>{{ row.margin_pct | pct }}</td>
+      <td><a href="{{ url_for('sales', **period_args(date_from, date_to, product_id=row.id)) }}">детализация</a></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="muted">За выбранный период продаж нет.</td></tr>
+  {% endfor %}
+  </tbody>
+  {% if by_product %}
+  <tfoot>
+    <tr>
+      <td>Итого</td><td>{{ totals.qty }}</td><td>{{ totals.revenue_kop | rub }}</td>
+      <td>{{ totals.cogs_kop | rub }}</td><td>{{ totals.expenses_kop | rub }}</td>
+      <td>{{ totals.profit_kop | rub }}</td><td>{{ totals.margin_pct | pct }}</td><td></td>
+    </tr>
+  </tfoot>
+  {% endif %}
+</table>
+
+<h2>Площадки и структура расходов</h2>
+<table>
+  <thead>
+  <tr>
+    <th>Площадка</th><th>Выручка</th><th>Комиссия</th><th>Логистика</th><th>Реклама</th>
+    <th>Расходы всего</th><th>Доля расходов</th><th>Прибыль</th><th>Операции</th>
+  </tr>
+  </thead>
+  <tbody>
+  {% for row in by_marketplace %}
+    <tr>
+      <td>{{ row.name }}</td>
+      <td>{{ row.revenue_kop | rub }}</td>
+      <td>{{ row.commission_kop | rub }}</td>
+      <td>{{ row.logistics_kop | rub }}</td>
+      <td>{{ row.ads_kop | rub }}</td>
+      <td>{{ row.expenses_kop | rub }}</td>
+      <td>{{ (100.0 * row.expenses_kop / row.revenue_kop if row.revenue_kop else 0) | pct }}</td>
+      <td class="{{ 'positive' if row.profit_kop >= 0 else 'negative' }}">{{ row.profit_kop | rub }}</td>
+      <td><a href="{{ url_for('sales', **period_args(date_from, date_to, marketplace_id=row.id)) }}">детализация</a></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="9" class="muted">За выбранный период продаж нет.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2 id="stock">Товарные остатки на {{ date_to }}</h2>
+<table>
+  <thead>
+  <tr>
+    <th>Товар</th><th>Партия от</th><th>Поступило, шт.</th><th>Остаток, шт.</th>
+    <th>Цена закупки</th><th>Стоимость остатка</th>
+  </tr>
+  </thead>
+  <tbody>
+  {% for row in stock %}
+    <tr>
+      <td>{{ row.product_name }}</td>
+      <td>{{ row.date }}</td>
+      <td>{{ row.qty }}</td>
+      <td>{{ row.remaining }}</td>
+      <td>{{ row.unit_cost_kop | rub }}</td>
+      <td>{{ row.value_kop | rub }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">Остатков нет.</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <td>Итого</td><td></td><td></td><td>{{ stock_qty }}</td><td></td>
+      <td>{{ stock_value_kop | rub }}</td>
+    </tr>
+  </tfoot>
+</table>
+<p class="note">Остаток партии = поступило − списано по FIFO продажами до {{ date_to }}.</p>
+
+<h2>Пары «товар — площадка»</h2>
+<table>
+  <thead>
+  <tr><th>Товар</th><th>Площадка</th><th>Выручка</th><th>Себестоимость</th><th>Расходы</th><th>Прибыль</th><th>Маржа</th></tr>
+  </thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>{{ row.product_name }}</td>
+      <td>{{ row.marketplace_name }}</td>
+      <td>{{ row.revenue_kop | rub }}</td>
+      <td>{{ row.cogs_kop | rub }}</td>
+      <td>{{ row.expenses_kop | rub }}</td>
+      <td class="{{ 'positive' if row.profit_kop >= 0 else 'negative' }}">{{ row.profit_kop | rub }}</td>
+      <td>{{ (100.0 * row.profit_kop / row.revenue_kop if row.revenue_kop else 0) | pct }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="muted">За выбранный период продаж нет.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

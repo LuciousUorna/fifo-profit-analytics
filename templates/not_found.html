@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Не найдено{% endblock %}
+
+{% block content %}
+<h1>{{ what }} не найдена</h1>
+<p class="note"><a href="{{ url_for('dashboard', **period_args(date_from, date_to)) }}">вернуться на дашборд</a></p>
+{% endblock %}

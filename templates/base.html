@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Управленческая аналитика{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <a class="brand" href="{{ url_for('dashboard', **period_args(date_from, date_to)) }}">Управленческая аналитика</a>
+  <nav>
+    <a href="{{ url_for('dashboard', **period_args(date_from, date_to)) }}">Дашборд</a>
+    <a href="{{ url_for('receipts', **period_args(date_from, date_to)) }}">Поступления</a>
+    <a href="{{ url_for('sales', **period_args(date_from, date_to)) }}">Продажи</a>
+  </nav>
+</header>
+
+<main>
+  <form class="period" method="get" action="{{ url_for(request.endpoint if request.endpoint != 'sale_detail' else 'dashboard') }}">
+    <label>Период с <input type="date" name="from" value="{{ date_from }}"></label>
+    <label>по <input type="date" name="to" value="{{ date_to }}"></label>
+    <button type="submit">Применить</button>
+  </form>
+
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer>
+  Прототип: FIFO-себестоимость, выручка, расходы, прибыль и остатки по тестовым данным.
+  Остатки показаны на конечную дату периода.
+</footer>
+</body>
+</html>

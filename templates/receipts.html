@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Поступления{% endblock %}
+
+{% block content %}
+<h1>Поступления за период {{ date_from }} — {{ date_to }}</h1>
+
+<table>
+  <thead>
+  <tr><th>Дата</th><th>Товар</th><th>Количество</th><th>Цена закупки</th><th>Сумма партии</th></tr>
+  </thead>
+  <tbody>
+  {% for row in receipts %}
+    <tr>
+      <td>{{ row.date }}</td>
+      <td>{{ row.product_name }}</td>
+      <td>{{ row.qty }}</td>
+      <td>{{ row.unit_cost_kop | rub }}</td>
+      <td>{{ row.total_kop | rub }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">За выбранный период поступлений нет.</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <td>Итого</td><td></td>
+      <td>{{ receipts | sum(attribute='qty') }}</td><td></td>
+      <td>{{ receipts | sum(attribute='total_kop') | rub }}</td>
+    </tr>
+  </tfoot>
+</table>
+<p class="note">Каждое поступление — отдельная партия FIFO со своей ценой закупки.</p>
+
+<h2>Добавить поступление</h2>
+<div class="card">
+  <form class="record" method="post" action="{{ url_for('add_receipt', **period_args(date_from, date_to)) }}">
+    <label>Дата
+      <input type="date" name="date" value="{{ today }}" required>
+    </label>
+    <label>Товар
+      <select name="product_id" required>
+        {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Количество
+      <input type="number" name="qty" min="1" step="1" value="1" required>
+    </label>
+    <label>Цена закупки, ₽
+      <input type="number" name="unit_cost" min="0" step="0.01" value="1000" required>
+    </label>
+    <button type="submit">Добавить</button>
+  </form>
+  <p class="note">После добавления себестоимость, прибыль и остатки пересчитываются автоматически,
+    в том числе для дат «задним числом».</p>
+</div>
+{% endblock %}

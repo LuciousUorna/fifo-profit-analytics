@@ -1,0 +1,37 @@
+{
+  "_comment": "Тестовые данные из задания. Суммы — в рублях, конвертируются в копейки при загрузке. Год 2026 добавлен к датам вида 01.12.",
+  "products": [
+    {"id": 1, "name": "Товар А"},
+    {"id": 2, "name": "Товар Б"}
+  ],
+  "marketplaces": [
+    {"id": 1, "code": "OZON", "name": "Ozon"},
+    {"id": 2, "code": "WB", "name": "Wildberries"}
+  ],
+  "listings": [
+    {"product_id": 1, "marketplace_id": 1, "external_sku": "OZ-A-001"},
+    {"product_id": 1, "marketplace_id": 2, "external_sku": "WB-100500"},
+    {"product_id": 2, "marketplace_id": 1, "external_sku": "OZ-B-002"}
+  ],
+  "receipts": [
+    {"id": 1, "product_id": 1, "date": "2026-12-01", "qty": 1, "unit_cost": 800},
+    {"id": 2, "product_id": 1, "date": "2026-12-03", "qty": 3, "unit_cost": 1000},
+    {"id": 3, "product_id": 2, "date": "2026-12-04", "qty": 5, "unit_cost": 600}
+  ],
+  "sales": [
+    {"id": 1, "product_id": 1, "marketplace_id": 1, "date": "2026-12-05", "qty": 2, "unit_price": 1500},
+    {"id": 2, "product_id": 1, "marketplace_id": 2, "date": "2026-12-06", "qty": 1, "unit_price": 1500},
+    {"id": 3, "product_id": 2, "marketplace_id": 1, "date": "2026-12-07", "qty": 2, "unit_price": 1200}
+  ],
+  "financial_operations": [
+    {"sale_id": 1, "type": "commission", "amount": 300},
+    {"sale_id": 1, "type": "logistics",  "amount": 100},
+    {"sale_id": 1, "type": "ads",        "amount": 150},
+    {"sale_id": 2, "type": "commission", "amount": 150},
+    {"sale_id": 2, "type": "logistics",  "amount": 50},
+    {"sale_id": 2, "type": "ads",        "amount": 100},
+    {"sale_id": 3, "type": "commission", "amount": 240},
+    {"sale_id": 3, "type": "logistics",  "amount": 120},
+    {"sale_id": 3, "type": "ads",        "amount": 80}
+  ]
+}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Продажа #{{ sale.id }} — детализация{% endblock %}
+
+{% block content %}
+<h1>Продажа #{{ sale.id }}: {{ sale.product_name }} / {{ sale.marketplace_name }}</h1>
+<p class="note">{{ sale.date }} · {{ sale.qty }} шт. по {{ sale.unit_price_kop | rub }} ·
+  <a href="{{ url_for('sales', **period_args(date_from, date_to)) }}">к списку продаж</a></p>
+
+<h2>Себестоимость: списание партий по FIFO</h2>
+<table>
+  <thead>
+  <tr><th>Партия</th><th>Дата поступления</th><th>Списано, шт.</th><th>Цена закупки</th><th>Сумма</th></tr>
+  </thead>
+  <tbody>
+  {% for lot in lots %}
+    <tr>
+      <td>#{{ lot.receipt_id }}</td>
+      <td>{{ lot.date }}</td>
+      <td>{{ lot.qty }}</td>
+      <td>{{ lot.unit_cost_kop | rub }}</td>
+      <td>{{ lot.total_kop | rub }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Списаний нет.</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><td>Итого себестоимость</td><td></td><td>{{ lots | sum(attribute='qty') }}</td><td></td>
+      <td>{{ cogs_kop | rub }}</td></tr>
+  </tfoot>
+</table>
+<p class="note">Партии списываются от самой ранней; одна продажа может закрыться несколькими партиями
+  с разными ценами закупки.</p>
+
+<h2>Расходы по продаже</h2>
+<table>
+  <thead><tr><th>Тип</th><th>Сумма</th></tr></thead>
+  <tbody>
+  {% for expense in expenses %}
+    <tr><td>{{ expense.type | expense_name }}</td><td>{{ expense.amount_kop | rub }}</td></tr>
+  {% else %}
+    <tr><td colspan="2" class="muted">Расходов по этой продаже нет.</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><td>Итого расходы</td><td>{{ expenses_kop | rub }}</td></tr></tfoot>
+</table>
+
+<h2>Как получена прибыль</h2>
+<div class="card">
+  <p class="formula">
+    выручка {{ revenue_kop | rub }}
+    − себестоимость (FIFO) {{ cogs_kop | rub }}
+    − расходы {{ expenses_kop | rub }}
+    = <strong class="{{ 'positive' if profit_kop >= 0 else 'negative' }}">{{ profit_kop | rub }}</strong>
+  </p>
+  <p class="formula">маржинальность = прибыль / выручка = {{ margin_pct | pct }}</p>
+  <p class="note">Выручка = {{ sale.qty }} шт. × {{ sale.unit_price_kop | rub }}.
+    Налоги и общехозяйственные расходы в расчёт не входят.</p>
+</div>
+{% endblock %}
